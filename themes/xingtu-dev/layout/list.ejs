@@ -1,0 +1,13 @@
+<% let year; page.posts.each(post => {
+   const y = date(post.date,'YYYY')
+   if (!is_home() && y !== year) { year = y %>
+   <h2 class="year"><%= year %></h2>
+   <% } %>
+   <a class="entry" href="<%= url_for(post.path) %>">
+     <time datetime="<%= date_xml(post.date) %>"><%= date(post.date,'YYYY.MM.DD') %></time>
+     <div><strong><%= post.title %></strong>
+       <% if (is_home()) { %><p><%= truncate(post.description || strip_html(post.excerpt || post.content).trim(), {length: 90, separator: ' '}) %></p><% } %>
+     </div><b>↗</b>
+   </a>
+<% }) %>
+<% if (page.total > 1) { %><div class="pager"><%- paginator({prev_text:'上一页',next_text:'下一页'}) %></div><% } %>

@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title><%= [page.title || (is_archive() ? '归档' : ''), config.title].filter(Boolean).join(' · ') %></title>
+<meta name="description" content="<%= page.description || config.description %>">
+<link rel="icon" href="/mark.svg">
+<script>try { if(localStorage.getItem('xingtu-theme')==='light') document.documentElement.dataset.theme='light' } catch {}</script>
+<link rel="stylesheet" href="/site.css">
+<script src="/site.js" defer></script>
+</head>
+<body>
+<header><div class="wrap bar">
+  <a class="logo" href="/"><span aria-hidden="true">&gt;_</span> <%= config.title %></a>
+  <nav aria-label="主导航">
+    <% for (const [href,label,on] of [['/','首页',is_home()],['/archives/','归档',is_archive()],['/about/','关于',is_current('/about/')]]) { %>
+      <a href="<%= href %>" <%- on ? 'aria-current="page"' : '' %>><%= label %></a>
+    <% } %>
+  </nav>
+  <button id="search" aria-label="搜索文章" aria-keyshortcuts="Control+k Meta+k" title="搜索 (Ctrl + K)"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg></button>
+  <button id="theme" aria-label="切换深浅色"><svg viewBox="0 0 24 24"><g class="sun"><circle cx="12" cy="12" r="4"/><path d="M12 1v2m0 18v2M1 12h2m18 0h2M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2"/></g><path class="moon" d="M21 14A9 9 0 0 1 10 3a9 9 0 1 0 11 11Z"/></svg></button>
+</div></header>
+<main class="wrap"><%- body %></main>
+<footer><div class="wrap bar"><span>© <%= date(Date.now(),'YYYY') %> <%= config.author %></span><span>Powered by <a href="https://hexo.io/">Hexo</a></span></div></footer>
+<dialog aria-label="搜索文章">
+  <form method="dialog"><input type="search" placeholder="搜索标题或正文…" aria-label="搜索标题或正文" autofocus><button aria-label="关闭搜索">Esc</button></form>
+  <div id="results" aria-live="polite"></div>
+</dialog>
+</body></html>

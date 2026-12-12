@@ -1,0 +1,12 @@
+<div id="progress"></div>
+<section class="reading inner">
+  <article>
+    <time datetime="<%= date_xml(page.date) %>"><%= date(page.date,'YYYY.MM.DD') %></time>
+    <h1><%= page.title %></h1>
+    <%- page.content %>
+    <a href="/archives/">← 全部文章</a>
+  </article>
+  <% const contents = toc(page.content,{list_number:false}); if (contents) { %>
+    <aside><strong>目录</strong><%- contents %></aside>
+  <% } %>
+</section>

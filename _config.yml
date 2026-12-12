@@ -5,9 +5,9 @@
 # Site
 title: 星图
 subtitle: 记录与思考
-description: 刘建淇的个人博客
+description: xingtu 的个人博客
 keywords: 博客,技术,学习
-author: 刘建淇
+author: xingtu
 language: zh-CN
 timezone: 'Asia/Shanghai'
 
@@ -96,7 +96,7 @@ ignore:
 # Extensions
 ## Plugins: https://hexo.io/plugins/
 ## Themes: https://hexo.io/themes/
-theme: landscape
+theme: xingtu-dev
 
 # Deployment
 ## Docs: https://hexo.io/docs/one-command-deployment
