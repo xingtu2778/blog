@@ -119,3 +119,4 @@ input{flex:1;min-width:0;font:inherit;color:inherit;background:none;border:none}
   html{scroll-behavior:auto}
   *,*:after{animation:none!important;transition:none!important}
 }
+@media(max-width:460px){header .bar{flex-wrap:wrap;height:auto;gap:4px 10px;padding:8px 0}header nav{order:1;width:100%;justify-content:space-between}header nav a{padding:6px 0}}

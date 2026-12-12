@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>高数练习册 · 函数与极限</title>
+<link rel="stylesheet" href="katex/katex.min.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+ <div class="brand"><b>∫</b>高数练习册</div>
+ <div class="chapter"><span>第一章　/　</span><select id="section" aria-label="选择小节"><option value="0">1.1　映射与函数</option><option value="1">1.2　数列的极限</option></select><i data-icon="down"></i></div>
+ <div class="grow"></div>
+ <div class="progress" title="有笔迹的题目数"><span>练习进度</span><div><b id="meter"></b></div><strong id="progress"></strong></div>
+ <button id="theme" data-icon="system" title="主题" popovertarget="themes"></button>
+ <button id="focus" data-icon="focus" title="专注模式"></button>
+</header>
+<div id="themes" popover>
+ <button data-theme="auto"><i data-icon="system"></i>跟随系统</button>
+ <button data-theme="light"><i data-icon="light"></i>浅色</button>
+ <button data-theme="dark"><i data-icon="dark"></i>深色</button>
+</div>
+<main>
+ <section id="paper">
+  <div id="reader">
+   <div class="line"><span id="position"></span><span id="kind"></span><div class="grow"></div><button id="zoom" data-icon="zoom" title="放大原题"></button></div>
+   <article id="question" aria-live="polite"></article>
+   <div id="space"><svg id="waves" viewBox="0 0 500 155" preserveAspectRatio="none" aria-hidden="true"></svg></div>
+   <div class="actions">
+    <button id="hint"><i data-icon="bulb"></i>提示</button>
+    <button id="learn"><i data-icon="book"></i>知识点</button>
+    <button id="solve"><i data-icon="steps"></i>查看解析</button>
+   </div>
+   <section id="drawer" hidden>
+    <div class="line"><strong id="heading"></strong><div class="grow"></div><button id="close" data-icon="close" title="收起"></button></div>
+    <div id="lesson"></div>
+   </section>
+  </div>
+ </section>
+ <section id="board" aria-label="手写答题区">
+  <canvas id="pad" aria-label="手写答案画布"></canvas>
+  <div class="tools">
+   <button id="pen" data-icon="pen" title="画笔" aria-pressed="true"></button>
+   <button id="erase" data-icon="erase" title="橡皮 · 整笔擦除" aria-pressed="false"></button>
+   <button id="ink" popovertarget="palette" title="笔迹颜色和粗细"><b></b></button>
+   <em></em>
+   <button id="undo" data-icon="undo" title="撤销"></button>
+   <button id="redo" data-icon="redo" title="重做"></button>
+   <em></em>
+   <button id="more" data-icon="more" title="更多工具" popovertarget="options"></button>
+  </div>
+  <div id="saved"><i data-icon="cloud"></i><span role="status" id="status"></span></div>
+ </section>
+</main>
+<footer>
+ <button id="prev"><i data-icon="left"></i>上一题</button>
+ <nav id="nums" aria-label="本节题号"></nav>
+ <button id="next">下一题<i data-icon="right"></i></button>
+</footer>
+<div id="palette" popover><div id="colors"></div><div id="widths"></div></div>
+<div id="options" popover>
+ <button id="penOnly" aria-pressed="true"><i data-icon="pen"></i>仅触控笔</button>
+ <button id="clear"><i data-icon="trash"></i>清空笔迹</button>
+</div>
+<dialog id="enlarged"><form method="dialog"><span>作业册原题</span><button data-icon="close" title="关闭"></button></form><img id="largeQuestion" alt=""></dialog>
+<script src="katex/katex.min.js"></script>
+<script src="lessons.js"></script>
+<script src="concepts.js"></script>
+<script src="ui.js"></script>
+<script src="app.js"></script>
+</body></html>
