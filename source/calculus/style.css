@@ -137,3 +137,15 @@ nav{gap:2px;--pitch:clamp(31px,9vw,40px)}nav button,nav:before{min-width:0;width
 
 @media(min-width:761px){#paper{overflow:clip}}
 @media(min-width:761px){main{grid-template-rows:minmax(0,1fr)}#paper{min-height:0}}
+
+#review{position:absolute;bottom:12px;left:12px;padding:0 13px;background:var(--soft);color:var(--accent);gap:6px;border:1px solid var(--line)}
+#review:disabled{opacity:.65}
+#reviewDialog{width:min(94vw,530px);padding:20px;max-height:90dvh}
+#reviewDialog strong{font-size:18px}
+#reviewDialog img{object-fit:contain;max-height:35dvh;border:1px solid var(--line);border-radius:10px}
+#reviewDialog p{font-size:14px;color:var(--muted)}
+#reviewDialog textarea{width:100%;font:inherit;font-size:14px;line-height:1.6;background:var(--bg);color:inherit;border:1px solid var(--line);padding:10px;border-radius:10px;margin-bottom:10px}
+#reviewDialog [hidden]{display:none}
+#reviewDialog .advance{width:100%}
+#saved{max-width:calc(100% - 130px);text-align:right}
+
