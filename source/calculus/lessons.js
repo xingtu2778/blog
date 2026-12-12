@@ -124,4 +124,3 @@ const lessons = {
  result:'$$\\lim_{n\\to\\infty}x_ny_n=0$$', concepts:['bound','squeeze']
 }
 };
-if(typeof module!=='undefined')module.exports=lessons;

@@ -53,10 +53,10 @@ tip.setAttribute('aria-hidden','true');
 tip.style.pointerEvents='none';
 canvas.after(tip);
 const preview=tip.getContext('2d');
-function draw(stroke,start=0,live=false,ctx=canvas.getContext('2d'),ratio=pixelRatio){
- const {width:w,height:h}=ctx.canvas;
+function draw(stroke,start=0,live=false){
+ const w=canvas.width,h=canvas.height;
  ctx.lineCap=ctx.lineJoin='round';
- ctx.strokeStyle=ctx.fillStyle=ctx.canvas===canvas?ink(stroke[0][3]):'#182035';
+ ctx.strokeStyle=ctx.fillStyle=ink(stroke[0][3]);
  if(!start){
   const [x,y,width]=stroke[0];
   ctx.beginPath();
@@ -71,7 +71,7 @@ function draw(stroke,start=0,live=false,ctx=canvas.getContext('2d'),ratio=pixelR
   ctx.lineWidth=(aw+2*pw+width)*w/4;
   ctx.moveTo((ax+px)*w/2,(ay+py)*h/2);
   // Keep deliberate sharp turns in mathematical notation.
-  if(dx*ex+dy*ey<=0 && Math.min(dx*dx+dy*dy,ex*ex+ey*ey)>25*ratio*ratio){
+  if(dx*ex+dy*ey<=0 && Math.min(dx*dx+dy*dy,ex*ex+ey*ey)>25*pixelRatio*pixelRatio){
    ctx.lineTo(px*w,py*h);
    ctx.lineTo((px+x)*w/2,(py+y)*h/2);
   }else{
@@ -89,17 +89,6 @@ function draw(stroke,start=0,live=false,ctx=canvas.getContext('2d'),ratio=pixelR
  tail.moveTo((px+x)*w/2,(py+y)*h/2);
  tail.lineTo(x*w,y*h);
  tail.stroke();
-}
-function reviewImage(){
- const image=document.createElement('canvas');
- const ratio=Math.min(3,1600/Math.max(canvas.clientWidth,canvas.clientHeight));
- image.width=Math.round(canvas.clientWidth*ratio);
- image.height=Math.round(canvas.clientHeight*ratio);
- const target=image.getContext('2d');
- target.fillStyle='white';
- target.fillRect(0,0,image.width,image.height);
- for(const stroke of answer().strokes)draw(stroke,0,false,target,ratio);
- return image.toDataURL('image/png');
 }
 function paint(){
  frame=0;
@@ -141,7 +130,6 @@ function updateControls() {
   get('undo').disabled = !answer().undo.length;
   get('redo').disabled = !answer().redo.length;
   get('clear').disabled = !answer().strokes.length;
-  get('review').disabled = !answer().strokes.length;
   get('status').textContent = storageAvailable
     ? (answer().strokes.length ? '笔迹已保存在本机' : '笔迹自动保存')
     : '浏览器存储不可用，笔迹仅保留在当前页面';
@@ -295,7 +283,7 @@ get('prev').onclick = () => show(current-1);
 get('next').onclick = () => show(current+1);
 get('section').onchange = event => show(Number(event.target.value)*6);
 document.addEventListener('keydown', event => {
-  if (event.target.matches('select,input,textarea') || document.querySelector(':popover-open,dialog[open]') || gesture) return;
+  if (event.target.matches('select,input') || document.querySelector(':popover-open') || get('enlarged').open || gesture) return;
   if (event.key === 'ArrowLeft') show(current-1);
   if (event.key === 'ArrowRight') show(current+1);
 });

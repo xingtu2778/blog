@@ -50,7 +50,6 @@
    <em></em>
    <button id="more" data-icon="more" title="更多工具" popovertarget="options"></button>
   </div>
-  <button id="review" aria-haspopup="dialog" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4Q11 12 19 13Q11 14 10 22Q9 14 1 13Q9 12 10 4ZM19 2v6m-3-3h6"/></svg>AI 批改</button>
   <div id="saved"><i data-icon="cloud"></i><span role="status" id="status"></span></div>
  </section>
 </main>
@@ -65,22 +64,9 @@
  <button id="clear"><i data-icon="trash"></i>清空笔迹</button>
 </div>
 <dialog id="enlarged"><form method="dialog"><span>作业册原题</span><button data-icon="close" title="关闭"></button></form><img id="largeQuestion" alt=""></dialog>
-<dialog id="reviewDialog" aria-labelledby="reviewTitle">
- <form method="dialog"><strong id="reviewTitle">交给 Codex 批改</strong><button data-icon="close" title="关闭"></button></form>
- <p id="reviewTopic"></p>
- <img id="reviewPreview" alt="本次提交的笔迹预览">
- <p>仅导出上图到本机下载文件夹。将批改指令发给已配置 MCP 的 Codex 后，它才会读取这张图。图片会保留在本机，博客不接收笔迹。</p>
- <button class="advance" id="exportReview">保存笔迹并生成指令</button>
- <div id="reviewPrompt" hidden>
-  <textarea readonly aria-label="发给 Codex 的批改指令" rows="3"></textarea>
-  <button class="advance" id="copyReview">复制批改指令</button>
-  <p role="status" id="reviewStatus"></p>
- </div>
-</dialog>
 <script src="katex/katex.min.js"></script>
 <script src="lessons.js"></script>
 <script src="concepts.js"></script>
 <script src="ui.js"></script>
 <script src="app.js"></script>
-<script src="review.js"></script>
 </body></html>
