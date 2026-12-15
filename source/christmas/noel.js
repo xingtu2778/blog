@@ -35,11 +35,11 @@ function gift(t){
   const settle=ease(t,.7,1.75)
   const flash=ease(t,.23,.38)*(1-ease(t,.64,.9))
   ctx.save()
-  ctx.translate(0,mix(270,428,settle))
+  ctx.translate(0,mix(270,projectY(428),settle))
   const size=mix(1.35,.46,settle)
   ctx.scale(size,size)
   ctx.globalCompositeOperation='source-over'
-  ctx.globalAlpha=reveal*(1-.85*settle+.85*ease(t,7,3))
+  ctx.globalAlpha=reveal*(1-.85*settle+.85*ease(t,7,3))*floorVisibility()
   glow(0,-8,90,84,rose,.14+.1*pulse)
   glow(0,19,68,7,rose,.54)
   ctx.translate(0,(1-settle)*(pulse-1)*3)
@@ -191,10 +191,14 @@ function flight(t){
   glow(x,y,48+flash*200,48+flash*140,rose,.85*r)
   flare(x,y,(30+flash*120)*r,gold)
 }
+function floorVisibility(){
+  return 1-ease(Math.abs(pitch),.08,.33)
+}
 function ground(t,layer){
-  const k=ease(t,7,5)
+  const k=ease(t,7,5)*floorVisibility()
   if(!k)return
   ctx.save()
+  ctx.translate(0,projectY(427)-427)
   ctx.globalAlpha=.28*k
   // Mirror the lower branches in narrow, phase-shifted strips.
   const ratio=layer.height/480
@@ -225,7 +229,7 @@ function ground(t,layer){
 }
 function scene(t,dt,angle,spread){
   if(t<6)return
-  const layer=cloud(t,angle,spread,dt,Math.min(1,width/650))
+  const layer=cloud(t,angle,spread,dt,Math.min(1,width/650),pitch,magnification)
   ground(t,layer)
   ctx.save()
   ctx.globalAlpha=ease(t,6,.38)
@@ -252,7 +256,8 @@ function scene(t,dt,angle,spread){
     const z=r*sin(angle+a)
     ctx.save()
     ctx.globalAlpha=(1-spread)*shine
-    flare(x,y+z*.1,5+b*6,i%3?rose:gold)
+    const depth=z*cos(pitch)+(240-y)*sin(pitch)
+    flare(x*1530/(1530-depth),projectY(y,z),5+b*6,i%3?rose:gold)
     ctx.restore()
   }
 }
@@ -267,7 +272,7 @@ function heart(t,spread){
   const beat=(t-16)%1.42
   const pulse=1+.14*Math.exp(-beat*6)+.08*Math.exp(-Math.abs(beat-.32)*13)
   ctx.save()
-  ctx.translate(0,48)
+  ctx.translate(0,projectY(48))
   ctx.scale(pulse*k,pulse*k)
   glow(0,0,49,46,'#ff328d',.47)
   glow(0,0,94,2,rose,.57)
@@ -366,6 +371,20 @@ function type(t){
   }
 }
 let t=0,prev=0,zoom=1,rotation=0,spread=0,holding=false,frame
+let pitch=0,magnification=1,panX=0,panY=0
+const reset=document.querySelector('#reset')
+function projectY(y,z=0){
+  const depth=z*cos(pitch)+(240-y)*sin(pitch)
+  return 240+((y-240)*cos(pitch)+z*sin(pitch))*1530/(1530-depth)
+}
+function resetView(){
+  pitch=rotation=panX=panY=0
+  magnification=1
+  reset.hidden=true
+  wake()
+}
+reset.onclick=resetView
+function baseZoom(){return portrait?1.105:1.07}
 function draw(now){
   frame=null
   const dt=Math.max(0,(now-prev)/1000)
@@ -374,11 +393,12 @@ function draw(now){
   if(!reduced.matches||t<20)t+=dt
   zoom=1+.09*ease(t,7,6)*(1-ease(t,18,2))
   if(portrait)zoom-=.17*ease(t,12,1.7)*(1-ease(t,18.6,1.35))
+  zoom=mix(zoom,baseZoom()*magnification,ease(t,18,2))
   spread+=((holding?1:0)-spread)*(1-Math.exp(-dt*5))
   if(spread<.0001&&!holding)spread=0
   background(t)
   ctx.save()
-  ctx.translate(0,240)
+  ctx.translate(panX,240+panY)
   ctx.scale(zoom,zoom)
   ctx.translate(0,-240)
   flight(t)
@@ -399,51 +419,105 @@ function wake(){
 function play(offset){
   t=offset
   prev=performance.now()
-  rotation=spread=0
+  spread=0
+  resetView()
   bursts.length=0
   wake()
 }
 skip.onclick=()=>play(21)
 document.querySelector('#replay').onclick=()=>play(0)
-addEventListener('resize',()=>{resize();wake()})
+addEventListener('resize',()=>{resize();resetView()})
 document.addEventListener('visibilitychange',()=>{prev=performance.now()})
 reduced.onchange=()=>play(21)
 let immersive=false,hintTimer
 const hint=document.querySelector('#hint')
 function toggleUI(){
   immersive=document.body.classList.toggle('immersive')
-  hint.textContent=immersive?'轻触空白处或按 Esc 恢复':''
+  hint.textContent=immersive?'轻触画面或按 Esc 恢复':''
   clearTimeout(hintTimer)
   hintTimer=setTimeout(()=>hint.textContent='',1800)
 }
 document.querySelector('#hide').onclick=toggleUI
 addEventListener('keydown',e=>{if(e.key==='Escape'&&immersive)toggleUI()})
-let drag=null,holdTimer,lastTap=null,tapTimer
+const pointers=new Map()
+let drag=null,holdTimer,lastTap=null,tapTimer,pinch=null
+const clamp=(v,limit)=>Math.max(-limit,Math.min(limit,v))
+function screenPoint(e){
+  return {x:(e.clientX/innerWidth-.5)*width,y:(e.clientY/innerHeight-.5)*height}
+}
+function pinchState(){
+  const [a,b]=pointers.values()
+  return {x:(a.x+b.x)/2,y:(a.y+b.y)/2,distance:Math.max(1,Math.hypot(a.x-b.x,a.y-b.y))}
+}
+// Preserve the scene point under the cursor or the midpoint between fingers.
+function zoomAt(factor,from,to=from){
+  const before=magnification
+  magnification=Math.max(.65,Math.min(3.5,before*factor))
+  const ratio=magnification/before
+  const limit=Math.max(0,magnification-1)*baseZoom()
+  panX=clamp(to.x-(from.x-panX)*ratio,158*limit)
+  panY=clamp(to.y-(from.y-panY)*ratio,214*limit)
+  zoom=baseZoom()*magnification
+  reset.hidden=false
+  wake()
+}
+canvas.addEventListener('wheel',e=>{
+  if(t<20)return
+  e.preventDefault()
+  const delta=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?innerHeight:1)
+  zoomAt(Math.exp(-clamp(delta,180)*.0016),screenPoint(e))
+},{passive:false})
 canvas.onpointerdown=e=>{
-  if(drag||e.button!==0)return
+  if(e.button!==0||pointers.size>=2)return
   canvas.setPointerCapture(e.pointerId)
-  const x=(e.clientX/innerWidth-.5)*width/zoom
-  const y=240+(e.clientY/innerHeight-.5)*height/zoom
-  const tree=y>66&&y<426&&Math.abs(x)<22+.36*(y-66)
-  drag={id:e.pointerId,x,y,tree,sx:e.clientX,sy:e.clientY,angle:rotation}
+  const point=screenPoint(e)
+  pointers.set(e.pointerId,point)
+  if(pointers.size===2){
+    clearTimeout(holdTimer)
+    clearTimeout(tapTimer)
+    holding=false
+    drag=null
+    pinch=pinchState()
+    wake()
+    return
+  }
+  const x=(point.x-panX)/zoom
+  const y=240+(point.y-panY)/zoom
+  const tree=y>projectY(66)&&y<projectY(426)&&Math.abs(x)<22+.36*(y-66)
+  drag={id:e.pointerId,x,y,tree,sx:e.clientX,sy:e.clientY,angle:rotation,pitch}
   if(tree&&t>=9)holdTimer=setTimeout(()=>{holding=true;prev=performance.now();wake()},420)
 }
 canvas.onpointermove=e=>{
+  if(!pointers.has(e.pointerId))return
+  pointers.set(e.pointerId,screenPoint(e))
+  if(pinch){
+    const next=pinchState()
+    if(t>=20)zoomAt(next.distance/pinch.distance,pinch,next)
+    pinch=next
+    return
+  }
   if(!drag||drag.id!==e.pointerId||holding)return
-  const dx=e.clientX-drag.sx
-  if(Math.hypot(dx,e.clientY-drag.sy)>6)drag.moved=true
+  const dx=e.clientX-drag.sx,dy=e.clientY-drag.sy
+  if(Math.hypot(dx,dy)>6)drag.moved=true
   if(drag.moved){
     clearTimeout(holdTimer)
     rotation=drag.angle+dx*.012
+    if(t>=20){
+      pitch=clamp(drag.pitch+dy*.005,.62)
+      reset.hidden=false
+    }
     wake()
   }
 }
 function release(e){
+  if(!pointers.delete(e.pointerId))return
+  pinch=null
   if(!drag||drag.id!==e.pointerId)return
   clearTimeout(holdTimer)
   const {x,y,tree,moved}=drag
   if(e.type==='pointerup'&&!holding&&!moved){
-    if(t>=16&&Math.hypot(x,y-48)<33)fire(0,Math.min(165,height*.27),'heart')
+    if(immersive&&tree&&magnification>1.5)toggleUI()
+    else if(t>=16&&Math.hypot(x,y-projectY(48))<33)fire(0,projectY(145),'heart')
     else if(tree&&t>=9)fire(x,y,'spark')
     else if(lastTap&&performance.now()-lastTap.time<320&&Math.hypot(lastTap.x-x,lastTap.y-y)<35){
       clearTimeout(tapTimer)

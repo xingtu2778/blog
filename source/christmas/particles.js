@@ -28,8 +28,9 @@ const seeds=Array.from({length:count},(_,i)=>{
     s:sin(phase),c:cos(phase),rad:random()**.56,offset:random(),
     power:(.14+random()**4*.88)*(ribbon?(band?.98:1.6):(.44+.67*tip+.54*u))}
 })
-function update(t,rotation,spread,n,room){
+function update(t,rotation,spread,n,room,pitch){
   const ct=cos(rotation),st=sin(rotation),sn=sin(t*3.2),cs=cos(t*3.2)
+  const cp=cos(pitch),sp=sin(pitch)
   const expansion=smooth((t-6)/1.4)
   const swirl=t<13 || spread>0
   for(let i=0;i<n;i++){
@@ -52,8 +53,8 @@ function update(t,rotation,spread,n,room){
       }
     }
     positions[i*3]=x
-    positions[i*3+1]=240-y
-    positions[i*3+2]=z
+    positions[i*3+1]=(240-y)*cp-z*sp
+    positions[i*3+2]=z*cp+(240-y)*sp
     colors[i*4+3]=light
   }
 }
@@ -134,12 +135,13 @@ export async function createCloud(){
   }
   let n=innerWidth<650?36000:count
   let slow=0
-  return (t,rotation,spread,dt,room)=>{
+  return (t,rotation,spread,dt,room,pitch,magnification)=>{
     if(dt>.042 && dt<.18)slow++
     else slow=Math.max(0,slow-1)
     if(slow>=18 && n>24000){n-=6000;slow=0}
-    update(t,rotation,spread,n,room)
-    render(n,n<=30000?1.25:2)
+    update(t,rotation,spread,n,room,pitch)
+    const density=n<=30000?1.25:2
+    render(n,magnification>1.6?density*1.5:density)
     return layer
   }
 }
