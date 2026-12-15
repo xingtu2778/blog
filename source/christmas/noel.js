@@ -1,9 +1,9 @@
+import {createCloud} from './particles.js'
+
 // Scene coordinates use a 480-unit landscape frame, with the tree on x = 0.
 const canvas = document.querySelector('canvas')
 const ctx = canvas.getContext('2d', {alpha:false})
-const layer = document.createElement('canvas')
-const ink = layer.getContext('2d')
-const {sin,cos,pow,random,PI} = Math
+const {sin,cos,random,PI} = Math
 const tau = 2*PI
 const noise = () => random()+random()+random()-1.5
 const mix = (a,b,t) => a+(b-a)*t
@@ -11,41 +11,12 @@ function ease(t,start,duration) {
   const u = Math.min(1,Math.max(0,(t-start)/duration))
   return u*u*(3-2*u)
 }
-let scale,width,height,pixels,portrait
-function resize(){
-  portrait = matchMedia('(max-aspect-ratio:6/5)').matches
-  const dpr = Math.min(devicePixelRatio,2,2160/innerWidth)
-  canvas.width = innerWidth*dpr
-  canvas.height = innerHeight*dpr
-  scale = Math.min(canvas.height/(portrait?740:480),canvas.width/(portrait?355:760))
-  width = canvas.width/scale
-  height = canvas.height/scale
-  layer.width = Math.round(720*Math.min(1.85,Math.max(1.25,scale)))
-  layer.height = Math.round(layer.width*2/3)
-  pixels = ink.createImageData(layer.width,layer.height)
-  ctx.setTransform(scale,0,0,scale,canvas.width/2,portrait?0:(height-480)*scale/2)
-}
-resize()
-addEventListener('resize',resize)
-
-// Accumulate thousands of lights in a single pixel buffer before adding bloom.
-function point(x,y,power,green,blue){
-  const u = Math.floor((x+360)*layer.width/720)
-  const v = Math.floor(y*layer.height/480)
-  if(u<0 || u>=layer.width || v<0 || v>=layer.height)return
-  const i = (v*layer.width+u)*4
-  const data = pixels.data
-  data[i]+=power
-  data[i+1]+=power*green
-  data[i+2]+=power*blue
-  data[i+3]=255
-}
 function glow(x,y,w,h,color,alpha){
   if(alpha<=0)return
   ctx.save()
   ctx.translate(x,y)
   ctx.scale(w,h)
-  ctx.globalAlpha = Math.min(1,alpha)
+  ctx.globalAlpha *= Math.min(1,alpha)
   const g = ctx.createRadialGradient(0,0,0,0,0,1)
   g.addColorStop(0,'white')
   g.addColorStop(.15,color)
@@ -56,123 +27,41 @@ function glow(x,y,w,h,color,alpha){
 }
 const rose = '#ff92c7'
 const flakes = Array.from({length:2400},()=>[random(),random(),random(),random()*tau])
-const dust = Array.from({length:82000},()=>{
-  const u = random()<.085 ? .952+.048*random() : pow(random(),.66)
-  const a = random()*tau
-  // Branches flare out and droop at the tips of each successive tier.
-  const tier = pow(u,.86)*8
-  const f = tier%1
-  const tip = Math.min(1,f*1.4)**2
-  const r = (9+137*u)*(.72+.28*tip+noise()*.09)*(random()<.17?random():1)
-  const y = 77+u*309+tip*10+noise()*9
-  const s = random()
-  const angle=a+.42*sin(9*u)
-  const phase=random()*tau
-  const reach=r+cos(11*angle+u*12)*3*u
-  return {a,r,y,u,s,x:reach*cos(angle),z:reach*sin(angle),c:cos(phase),d:sin(phase),
-    brightness:pow(random(),4),tint:random(),weight:.62+tip*.9+u*.72}
-})
-const ribbon = Array.from({length:16500},()=>[random(),noise(),noise(),random()])
-const heart = Array.from({length:2400},()=>{
-  const a=random()*tau
-  const r=random()<.7?1+noise()*.1:Math.sqrt(random())
-  return [21*r*pow(sin(a),3),52-r*1.18*(13*cos(a)-5*cos(2*a)-2*cos(3*a)-cos(4*a)),random()]
-})
-function comet(u){
-  const angle= u*tau*2.65
-  const radius=(portrait?177:320)*sin(PI*pow(u,.65))*(1-u*.8)
-  return [radius*cos(angle),295-201*u+radius*.41*sin(angle)]
-}
-function particles(t){
-  if(t<.7)return
-  pixels.data.fill(0)
-  const scatter=ease(t,2.65,.8), gather=ease(t,3.75,1.9), lit=ease(t,5.45,1.5)
-  const density=layer.width/1440
-  const spin=.32*t
-  const front=ease(t,7.7,3.35)
-  const pulse=ease(t,10.8,.68)*(1+.055*sin(t*4))
-  const stars=[]
-  const ct=cos(spin),st=sin(spin),cs=cos(t*3),sn=sin(t*3)
-  if(t<3.6 && t>.7){
-    const head=(t-.7)/2.5
-    for(let i=0;i<3200;i++){
-      const age=random()*.24
-      const u=head-age
-      if(u<0 || u>1)continue
-      const [x,y]=comet(u)
-      const spread=i%3?age*102:age*4
-      point(x+noise()*spread,y+noise()*spread,220*(1-age*4),.52,.78)
-    }
-    const [x,y]=comet(Math.min(head,1))
-    glow(x,y,46,46,rose,1-ease(t,3,.5))
-    glow(x,y,24,24,rose,1-ease(t,3,.5))
-  }
-  if(scatter>0)for(const p of dust){
-    const {a,r,y,s,brightness,tint}=p
-    const depth=p.x*st+p.z*ct
-    const z=depth/r
-    let x=p.x*ct-p.z*st
-    let py=y+depth*.15
-    if(gather<1){
-      const radius=((portrait?165:340)*Math.sqrt(s)+noise()*4)*scatter
-      const theta=a+2.2*t-5*s
-      const lift=ease(t,3.6+.52*s,1.5)
-      x=mix(radius*cos(theta),x,lift)
-      py=mix(327+radius*.22*sin(theta)+18*sin(theta*3+s*10)+noise()*18,py,lift)
-    }
-    const twinkle=sn*p.c+cs*p.d
-    const intensity=(37+brightness*150)*(1+.45*twinkle)*(.75+.31*z)
-    const light=scatter*density*(2.7-gather*2.53+lit*p.weight*.88)
-    point(x,py,intensity*light,.46+.57*tint*lit,.67+.38*tint)
-    if(lit && brightness>.964 && twinkle>.45 && z>-.6)stars.push([x,py,(twinkle-.45)*lit*1.8])
-  }
-  if(front)for(const [u,j,k,s] of ribbon){
-    if(u>front)continue
-    const angle=2.95-tau*4.45*u+.21*(t-12)
-    const radius=124*pow(1-u,.87)+3+j*6
-    const z=sin(angle)
-    point(radius*cos(angle),388-309*u+radius*z*.15+k*6,
-      (95+140*s)*density*(z>0?1.35:.05),.34,.62)
-  }
-  if(pulse)for(const [x,y,s] of heart){
-    point(x*pulse,52+(y-52)*pulse,(65+95*sin(t*3+s*tau)**2)*density,.42,.7)
-  }
-  ink.putImageData(pixels,0,0)
-  ctx.drawImage(layer,-360,0,720,480)
-  ctx.filter='blur('+Math.max(1,scale*1.6)+'px)'
-  ctx.drawImage(layer,-360,0,720,480)
-  ctx.filter='blur('+Math.max(2,scale*5)+'px)'
-  ctx.drawImage(layer,-360,0,720,480)
-  ctx.filter='none'
-  for(const [x,y,v] of stars){
-    glow(x,y,4,4,'#ffdbed',v)
-    if(v>.88){
-      glow(x,y,7,.65,'#ffdcea',v)
-      glow(x,y,.65,7,'#ffdcea',v)
-    }
-  }
-}
 function gift(t){
+  const pulse=.5+.5*sin(t*4)
+  const reveal=ease(t,-.1,1)
+  t=Math.max(0,t-2.4)
   const open=ease(t,.3,.55)-ease(t,2.3,.55)
   const settle=ease(t,.7,1.75)
   const flash=ease(t,.23,.38)*(1-ease(t,.64,.9))
   ctx.save()
-  ctx.translate(0,mix(310,442,settle))
-  const size=mix(1,.4,settle)
+  ctx.translate(0,mix(270,428,settle))
+  const size=mix(1.35,.46,settle)
   ctx.scale(size,size)
   ctx.globalCompositeOperation='source-over'
-  ctx.globalAlpha=1-.8*settle+.8*ease(t,5.8,1.4)
+  ctx.globalAlpha=reveal*(1-.85*settle+.85*ease(t,7,3))
+  glow(0,-8,90,84,rose,.14+.1*pulse)
+  glow(0,19,68,7,rose,.54)
+  ctx.translate(0,(1-settle)*(pulse-1)*3)
   for(const side of [-1,1]){
     ctx.save()
     ctx.transform(side,-.2,0,1,0,0)
-    ctx.fillStyle=side>0?'#a996a5':'#e0ccd3'
+    const paper=ctx.createLinearGradient(0,0,30,0)
+    paper.addColorStop(0,side>0?'#b36c8e':'#ffdbec')
+    paper.addColorStop(1,side>0?'#ee9bbc':'#ef98bb')
+    ctx.fillStyle=paper
     ctx.fillRect(0,-12,30,29)
-    ctx.fillStyle='#ce7899'
+    ctx.fillStyle='#fff1c2'
+    for(let j=0;j<16;j++)ctx.fillRect(3+(j%4)*7,-8+Math.floor(j/4)*7,.85,.85)
+    ctx.fillStyle='#b64771'
     ctx.fillRect(12,-12,6,29)
+    ctx.fillStyle=gold
+    ctx.fillRect(12,-12,.9,29)
+    ctx.fillRect(18,-12,.9,29)
     ctx.restore()
   }
   ctx.translate(0,-14-15*open)
-  ctx.strokeStyle='#ffbfd8'
+  ctx.strokeStyle='#ffdde1'
   ctx.lineWidth=4
   for(const side of [-1,1]){
     ctx.save()
@@ -183,83 +72,392 @@ function gift(t){
     ctx.stroke()
     ctx.fillStyle=side>0?'#c1aebb':'#ffedf5'
     ctx.fillRect(0,-8,32,11)
-    ctx.fillStyle='#e69cb4'
+    ctx.fillStyle='#cb487a'
     ctx.fillRect(12,-8,7,11)
     ctx.restore()
   }
   ctx.globalCompositeOperation='lighter'
+  flare(0,-9,7,gold)
   glow(0,5,105,100,rose,flash)
   glow(0,5,180,7,rose,flash)
   ctx.restore()
 }
+const cloud=await createCloud()
+const reduced=matchMedia('(prefers-reduced-motion: reduce)')
+const sky=document.createElement('canvas')
+const bloom=document.createElement('canvas')
+bloom.width=400
+bloom.height=300
+const blur=bloom.getContext('2d')
+let width,height,scale,portrait
+function resize(){
+  const dpr=Math.min(devicePixelRatio,2,2200/innerWidth,2200/innerHeight)
+  canvas.width=innerWidth*dpr
+  canvas.height=innerHeight*dpr
+  portrait=innerWidth/innerHeight<1.2
+  scale=Math.min(canvas.width/374,canvas.height/506)
+  width=canvas.width/scale
+  height=canvas.height/scale
+  ctx.setTransform(scale,0,0,scale,canvas.width/2,canvas.height/2-240*scale)
+  // A cached diagonal band of nebula dust behind the moving snow.
+  sky.width=canvas.width
+  sky.height=canvas.height
+  const g=sky.getContext('2d')
+  g.fillStyle='#050510'
+  g.fillRect(0,0,sky.width,sky.height)
+  g.globalCompositeOperation='lighter'
+  g.scale(sky.width,sky.height)
+  for(let i=0;i<400;i++){
+    const x=random()*1.4-.2,y=.77-.64*x+noise()*.24+.09*sin(x*9)
+    const color=i%3?'#713fbe06':'#ff619506'
+    const r=.025+.17*random()
+    const gradient=g.createRadialGradient(x,y,0,x,y,r)
+    gradient.addColorStop(0,color)
+    gradient.addColorStop(1,'transparent')
+    g.fillStyle=gradient
+    g.fillRect(x-r,y-r,r*2,r*2)
+  }
+  // Smooth the accumulated gradient dithering before adding pinpoints.
+  g.globalCompositeOperation='copy'
+  g.filter='blur(4px)'
+  g.drawImage(sky,0,0,1,1)
+  g.filter='none'
+  g.globalCompositeOperation='lighter'
+  for(let i=0;i<6500;i++){
+    const x=random(),y=.77-.64*x+noise()*.21+.09*sin(x*9)
+    g.fillStyle=i%2?'#ffdaef39':'#cbbeff51'
+    g.fillRect(x,y,random()*1.4/sky.width,random()*1.4/sky.height)
+  }
+}
+resize()
+const gold='#ffd89c'
+function flare(x,y,r,color){
+  glow(x,y,r,r,color,.48)
+  glow(x,y,r*1.35,r*.058,color,.95)
+  glow(x,y,r*.055,r,color,1)
+  glow(x,y,r*.33,r*.33,color,1)
+}
 function background(t){
-  const snow=ease(t,5.6,4)
+  const top=240-height/2
+  ctx.globalCompositeOperation='source-over'
+  ctx.drawImage(sky,-width/2,top,width,height)
+  ctx.globalCompositeOperation='lighter'
   ctx.fillStyle='#fff3ff'
   for(const [x,y,s,a] of flakes){
-    ctx.globalAlpha=(.08+snow*.8)*s*(.72+.28*sin(t*2+a))
-    const px=(x-.5)*width+6*sin(a+t)
-    const py=(y*height+t*(4+s*14))%height-(portrait?0:(height-480)/2)
-    ctx.fillRect(px,py,.32+s*s,.32+s*s)
+    const px=(x-.5)*width+6*sin(a+t*.5)
+    const py=(y*height+t*(1+s**6*19))%height+top
+    ctx.globalAlpha=(.32+.32*sin(t*1.5+a))*s
+    ctx.fillRect(px,py,.25+s**4,.25+s**4)
+    if(s>.992)flare(px,py,2.3+1.9*sin(t*2+a),a<3?gold:rose)
   }
   ctx.globalAlpha=1
-  if(snow){
-    glow(0,435,230,24,rose,snow*.47)
-    glow(0,435,80,15,'#ffe7dc',snow)
-    ctx.fillStyle='#ffb7d8'
-    for(const [x,y,s,a] of flakes){
-      const r=x*430
-      ctx.globalAlpha=snow*y*.6
-      ctx.fillRect(r*cos(a+t*.05),435+.13*r*sin(a+t*.05)+7*s,1,1)
-    }
+  const pass=t%6.3
+  if(pass<1.4){
+    const x=width*(.42-.57*pass),y=top+height*(.03+.27*pass)
+    const g=ctx.createLinearGradient(x,y,x+width*.15,y-height*.071)
+    g.addColorStop(0,'#fff5fd')
+    g.addColorStop(1,'transparent')
+    ctx.globalAlpha=sin(PI*pass/1.4)
+    ctx.strokeStyle=g
+    ctx.lineWidth=.75
+    ctx.beginPath()
+    ctx.moveTo(x,y)
+    ctx.lineTo(x+width*.15,y-height*.071)
+    ctx.stroke()
+    flare(x,y,6,rose)
     ctx.globalAlpha=1
   }
 }
+function comet(u){
+  const r=Math.min(240,width*.4)*sin(u*PI)
+  return [r*sin(2.3*tau*u),248-58*u+r*.48*cos(2.3*tau*u)]
+}
+function flight(t){
+  if(t<3||t>6.85)return
+  const u=(t-3)/3
+  for(let i=0;i<1100;i++){
+    const age=.26*random(),p=u-age
+    if(p<0||p>1)continue
+    const [x,y]=comet(p)
+    const w=i%4?age*70:1
+    ctx.globalAlpha=1-age/.26
+    ctx.fillStyle=i%3?rose:gold
+    ctx.fillRect(x+w*noise(),y+w*noise(),1,1)
+  }
+  ctx.globalAlpha=1
+  const [x,y]=comet(Math.min(1,u))
+  const flash=ease(t,5.83,.25)
+  const r=1-ease(t,6.1,.68)
+  glow(x,y,48+flash*200,48+flash*140,rose,.85*r)
+  flare(x,y,(30+flash*120)*r,gold)
+}
+function ground(t,layer){
+  const k=ease(t,7,5)
+  if(!k)return
+  ctx.save()
+  ctx.globalAlpha=.28*k
+  // Mirror the lower branches in narrow, phase-shifted strips.
+  const ratio=layer.height/480
+  for(let j=0;j<80;j+=2){
+    ctx.globalAlpha=k*.52*(1-j/80)**1.6
+    ctx.drawImage(layer,0,(424-4*j)*ratio,layer.width,8*ratio,
+      -320+sin(j*2+t*2)*j*.16,429+j,640,2)
+  }
+  ctx.globalAlpha=1
+  glow(0,427,260,32,rose,.26*k)
+  glow(0,427,82,12,gold,.72*k)
+  for(let i=0;i<4;i++){
+    const r=35+((t*9+54*i)%216)
+    ctx.beginPath()
+    ctx.ellipse(0,427,r,r*.136,0,0,tau)
+    ctx.strokeStyle=i%2?rose:gold
+    ctx.lineWidth=.55
+    ctx.globalAlpha=k*.48*sin(PI*(r-35)/216)
+    ctx.stroke()
+  }
+  ctx.fillStyle=gold
+  for(const [u,y,s,a] of flakes){
+    const r=26+u*234
+    ctx.globalAlpha=k*y*.78
+    ctx.fillRect(r*cos(a+t*.06),427+.14*r*sin(a+t*.06)+6*s,.8,.65)
+  }
+  ctx.restore()
+}
+function scene(t,dt,angle,spread){
+  if(t<6)return
+  const layer=cloud(t,angle,spread,dt,Math.min(1,width/650))
+  ground(t,layer)
+  ctx.save()
+  ctx.globalAlpha=ease(t,6,.38)
+  ctx.drawImage(layer,-320,0,640,480)
+  // Two bloom radii on a small buffer keep the sharp cores visible.
+  blur.clearRect(0,0,400,300)
+  blur.filter='blur(1.2px)'
+  blur.drawImage(layer,0,0,400,300)
+  ctx.drawImage(bloom,-320,0,640,480)
+  blur.clearRect(0,0,400,300)
+  blur.filter='blur(5px)'
+  blur.drawImage(layer,0,0,400,300)
+  ctx.globalAlpha*=.9
+  ctx.drawImage(bloom,-320,0,640,480)
+  ctx.restore()
+  if(t<10)return
+  for(let i=0;i<150;i++){
+    const [u,b,s,a]=flakes[i]
+    const y=85+u*310
+    const r=(9+132*u)*(.7+.25*s)
+    const shine=Math.max(0,sin(t*2.7+a*11))**8
+    if(shine<.08||t<10+(1-u)*3)continue
+    const x=r*cos(angle+a)
+    const z=r*sin(angle+a)
+    ctx.save()
+    ctx.globalAlpha=(1-spread)*shine
+    flare(x,y+z*.1,5+b*6,i%3?rose:gold)
+    ctx.restore()
+  }
+}
+function heartPoint(a){
+  return [16*sin(a)**3,-13*cos(a)+5*cos(2*a)+2*cos(3*a)+cos(4*a)]
+}
+const gems=Array.from({length:1200},()=>[...heartPoint(random()*tau),random(),random()])
+function heart(t,spread){
+  if(t<=16)return
+  const k=ease(t,16,1.24)*(1-spread)
+  if(k<=0)return
+  const beat=(t-16)%1.42
+  const pulse=1+.14*Math.exp(-beat*6)+.08*Math.exp(-Math.abs(beat-.32)*13)
+  ctx.save()
+  ctx.translate(0,48)
+  ctx.scale(pulse*k,pulse*k)
+  glow(0,0,49,46,'#ff328d',.47)
+  glow(0,0,94,2,rose,.57)
+  for(let i=0;i<18;i++){
+    const [x,y]=heartPoint(i*tau/18)
+    const [x2,y2]=heartPoint((i+1)*tau/18)
+    ctx.beginPath()
+    ctx.moveTo(0,2)
+    ctx.lineTo(1.3*x,1.3*y)
+    ctx.lineTo(1.3*x2,1.3*y2)
+    ctx.fillStyle=i%3?'#ff5096':'#ffb5d8'
+    ctx.globalAlpha=.15+.12*sin(t*3+i*2)
+    ctx.fill()
+  }
+  for(const [x,y,u,v] of gems){
+    const r=u>.34?1.27+.16*v:1.3*Math.sqrt(v)
+    ctx.globalAlpha=.55+.4*sin(u*46+t*3)
+    ctx.fillStyle=v>.8?gold:rose
+    ctx.fillRect(x*r,y*r,.95,.95)
+  }
+  ctx.globalAlpha=1
+  flare(-12,-13,8,rose)
+  flare(1,21,6,gold)
+  ctx.restore()
+  const wave=(t-17.25)%4.26
+  if(wave>0&&wave<1.5){
+    ctx.save()
+    ctx.globalAlpha=.5*(1-wave/1.5)*k
+    ctx.strokeStyle=rose
+    ctx.lineWidth=.7
+    ctx.beginPath()
+    ctx.arc(0,48,26+wave*102,0,tau)
+    ctx.stroke()
+    ctx.restore()
+  }
+}
+const bursts=[]
+function fire(x,y,kind='sky'){
+  const heart=kind==='heart'
+  const speed=kind==='spark'?50:Math.min(width*.26,126)
+  const stars=Array.from({length:heart?240:100},(_,i)=>{
+    const a=random()*tau,r=speed*(.48+.55*random())
+    const [dx,dy]=heart?heartPoint(a):[cos(a),sin(a)]
+    const v=heart?Math.min(width*.022,9)*(.92+.12*random()):r
+    return {vx:dx*v,vy:dy*v,color:i%3?rose:gold}
+  })
+  bursts.push({x,y,stars,age:0,heart})
+  if(bursts.length>10)bursts.shift()
+}
+function fireworks(dt){
+  for(let i=bursts.length-1;i>=0;i--){
+    const b=bursts[i]
+    b.age+=dt
+    const a=b.age
+    if(a>=1.9){bursts.splice(i,1);continue}
+    const f=1-Math.exp(-3*a),tail=1-Math.exp(-3*Math.max(0,a-.1))
+    const drop=b.heart?6:19
+    glow(b.x,b.y,60,60,rose,Math.max(0,1-3*a))
+    for(const p of b.stars){
+      ctx.globalAlpha=(1-a/1.9)**1.4
+      const x=b.x+p.vx*f,y=b.y+p.vy*f+a*a*drop
+      ctx.strokeStyle=ctx.fillStyle=p.color
+      ctx.lineWidth=.6
+      ctx.beginPath()
+      ctx.moveTo(b.x+p.vx*tail,b.y+p.vy*tail+drop*(a-.1)**2)
+      ctx.lineTo(x,y)
+      ctx.stroke()
+      ctx.fillRect(x,y,1.5,1.5)
+    }
+  }
+  ctx.globalAlpha=1
+}
 const script=[
-  [0,'// Christmas Eve'],[.1,'const tree = new Pine();'],[.32,''],
-  [.36,'const light = gift.open();'],[1.1,'await light.spiral();'],
-  [2.6,'const dust = light.scatter();'],[3.65,'await dust.gather();'],[4.5,''],
-  [4.75,'tree.formFrom(dust);'],[7,''],[7.7,'await dust.trace(ribbon);'],
-  [10.6,'tree.tip = heart(dust);'],[11.55,'write("Merry Christmas");']
+  [0,'// Christmas Eve'],[.6,'const tree = new Pine();'],[1.7,''],
+  [2.15,'const light = gift.open();'],[3.3,'await light.spiral();'],
+  [5.75,'const dust = light.scatter();'],[7.4,'await dust.orbit();'],[8.4,''],
+  [9,'tree.formFrom(dust);'],[11,''],[12.8,'await dust.trace(ribbons);'],
+  [15.9,'tree.tip = heart(dust);'],[17.5,'sky.sparkle();']
 ]
+const aside=document.querySelector('aside')
 const list=document.querySelector('ol')
-const message=document.querySelectorAll('main > *')
+const note=document.querySelector('#note')
 const skip=document.querySelector('#skip')
 let lastCode
 function type(t){
-  const lines=script.filter(([start])=>start<=t).map(([start,line])=>line.slice(0,Math.ceil((t-start)*36)))
+  note.style.opacity=ease(t,13.6,.9)*(1-ease(t,18.6,1.35))
+  const opacity=1-ease(t,portrait?7.7:18.4,1.4)
+  aside.style.opacity=opacity
+  skip.hidden=t>=20
+  if(!opacity)return
+  const lines=script.filter(([start])=>start<=t).map(([start,line])=>line.slice(0,Math.ceil((t-start)*22)))
   const code=lines.join('\n')
   if(lastCode!==code){
-    list.innerHTML=lines.map(line=>'<li>'+line.replace(/const|await|new/g,'<i>$&</i>').replace(/Pine|open|gather|formFrom|heart/g,'<b>$&</b>')+'</li>').join('')
+    list.innerHTML=lines.map(line=>'<li>'+line.replace(/const|await|new/g,'<i>$&</i>').replace(/Pine|open|orbit|formFrom|heart/g,'<b>$&</b>')+'</li>').join('')
     lastCode=code
   }
-  document.body.classList.toggle('formed',t>5)
-  skip.hidden=t>=15
-  message.forEach((el,i)=>{
-    const amount=ease(t,[11.6,12.7,13.1][i],i===2?1.9:.9)
-    el.style.opacity=Math.min(1,amount*4)
-    el.style.clipPath=i===2?'inset(0 -10% '+(100-amount*100)+'% -10%)':'inset(-20% '+(100-amount*112)+'% -20% -10%)'
-  })
 }
-const reduced=matchMedia('(prefers-reduced-motion: reduce)')
-let start,frame
+let t=0,prev=0,zoom=1,rotation=0,spread=0,holding=false,frame
 function draw(now){
-  const t=Math.max(0,(now-start)/1000)
-  ctx.globalCompositeOperation='source-over'
-  ctx.fillStyle='#06050b'
-  ctx.fillRect(-width,-height,width*2,height*3)
-  ctx.globalCompositeOperation='lighter'
+  frame=null
+  const dt=Math.max(0,(now-prev)/1000)
+  prev=now
+  const old=t
+  if(!reduced.matches||t<20)t+=dt
+  zoom=1+.09*ease(t,7,6)*(1-ease(t,18,2))
+  if(portrait)zoom-=.17*ease(t,12,1.7)*(1-ease(t,18.6,1.35))
+  spread+=((holding?1:0)-spread)*(1-Math.exp(-dt*5))
+  if(spread<.0001&&!holding)spread=0
   background(t)
-  particles(t)
+  ctx.save()
+  ctx.translate(0,240)
+  ctx.scale(zoom,zoom)
+  ctx.translate(0,-240)
+  flight(t)
+  scene(t,dt,rotation+.23*t,spread)
   gift(t)
+  heart(t,spread)
+  for(const [when,side,y] of [[18,-1,136],[18.6,1,337],[19.3,1,70],[19.7,-1,204]]){
+    if(old<when&&t>=when)fire(side*Math.min(260,width*.34),y)
+  }
+  fireworks(dt)
+  ctx.restore()
   type(t)
-  if(!reduced.matches || t<15) frame=requestAnimationFrame(draw)
+  if(!reduced.matches||t<20||bursts.length||Math.abs(spread-Number(holding))>.001)wake()
+}
+function wake(){
+  if(frame==null)frame=requestAnimationFrame(draw)
 }
 function play(offset){
-  cancelAnimationFrame(frame)
-  start=performance.now()-offset*1000
-  draw(performance.now())
+  t=offset
+  prev=performance.now()
+  rotation=spread=0
+  bursts.length=0
+  wake()
 }
-skip.onclick=()=>play(16)
+skip.onclick=()=>play(21)
 document.querySelector('#replay').onclick=()=>play(0)
-addEventListener('resize',()=>{if(reduced.matches)play(16)})
-play(reduced.matches?16:0)
+addEventListener('resize',()=>{resize();wake()})
+document.addEventListener('visibilitychange',()=>{prev=performance.now()})
+reduced.onchange=()=>play(21)
+let immersive=false,hintTimer
+const hint=document.querySelector('#hint')
+function toggleUI(){
+  immersive=document.body.classList.toggle('immersive')
+  hint.textContent=immersive?'轻触空白处或按 Esc 恢复':''
+  clearTimeout(hintTimer)
+  hintTimer=setTimeout(()=>hint.textContent='',1800)
+}
+document.querySelector('#hide').onclick=toggleUI
+addEventListener('keydown',e=>{if(e.key==='Escape'&&immersive)toggleUI()})
+let drag=null,holdTimer,lastTap=null,tapTimer
+canvas.onpointerdown=e=>{
+  if(drag||e.button!==0)return
+  canvas.setPointerCapture(e.pointerId)
+  const x=(e.clientX/innerWidth-.5)*width/zoom
+  const y=240+(e.clientY/innerHeight-.5)*height/zoom
+  const tree=y>66&&y<426&&Math.abs(x)<22+.36*(y-66)
+  drag={id:e.pointerId,x,y,tree,sx:e.clientX,sy:e.clientY,angle:rotation}
+  if(tree&&t>=9)holdTimer=setTimeout(()=>{holding=true;prev=performance.now();wake()},420)
+}
+canvas.onpointermove=e=>{
+  if(!drag||drag.id!==e.pointerId||holding)return
+  const dx=e.clientX-drag.sx
+  if(Math.hypot(dx,e.clientY-drag.sy)>6)drag.moved=true
+  if(drag.moved){
+    clearTimeout(holdTimer)
+    rotation=drag.angle+dx*.012
+    wake()
+  }
+}
+function release(e){
+  if(!drag||drag.id!==e.pointerId)return
+  clearTimeout(holdTimer)
+  const {x,y,tree,moved}=drag
+  if(e.type==='pointerup'&&!holding&&!moved){
+    if(t>=16&&Math.hypot(x,y-48)<33)fire(0,Math.min(165,height*.27),'heart')
+    else if(tree&&t>=9)fire(x,y,'spark')
+    else if(lastTap&&performance.now()-lastTap.time<320&&Math.hypot(lastTap.x-x,lastTap.y-y)<35){
+      clearTimeout(tapTimer)
+      lastTap=null
+      fire(x,y)
+    }else{
+      lastTap={x,y,time:performance.now()}
+      if(immersive)tapTimer=setTimeout(()=>{if(immersive)toggleUI()},340)
+    }
+  }
+  holding=false
+  drag=null
+  if(reduced.matches)prev=performance.now()
+  wake()
+}
+canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=release
+play(reduced.matches?21:0)

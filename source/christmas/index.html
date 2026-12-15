@@ -3,19 +3,24 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>圣诞快乐 · xingtu</title>
-<meta name="description" content="打开礼盒，看星光汇成一棵粉色圣诞树。">
+<title>星河圣诞树 · xingtu</title>
+<meta name="description" content="打开礼盒，看星尘汇成一棵粉金色圣诞树。">
 <link rel="stylesheet" href="style.css">
-<script defer src="noel.js"></script>
+<link rel="modulepreload" href="three.js">
+<script type="module" src="noel.js"></script>
 </head>
 <body>
-<canvas aria-label="礼盒中飞出的星尘汇成一棵粉色圣诞树"></canvas>
-<aside aria-hidden="true"><a href="/" title="返回博客">noel.js</a><ol></ol></aside>
-<main>
-<h1>Merry Christmas</h1>
-<h2>TO: 亲爱的你</h2>
-<p>圣诞快乐！<br>但愿这个冬天，爱与好运同在，<br>在无法预料的未来里，<br>我们平安就好。<br>祝眉目舒展，顺问冬安。</p>
-</main>
-<footer><a href="/">‹ 博客</a><a href="dino/">奶蛙版</a><button id="skip">跳过动画</button><button id="replay">↻ 重播</button></footer>
+<canvas aria-label="星河圣诞树。拖动旋转，长按散开，点击爱心或双击夜空放烟花。"></canvas>
+<aside aria-hidden="true"><span>noel.js</span><ol></ol></aside>
+<section id="note" aria-label="冬日短笺">
+  <p>给你</p>
+  又到十二月了。<br>天冷了，记得添衣。<br>愿你一切都好。
+</section>
+<footer>
+<a href="/">‹ 博客</a><a href="dino/">奶蛙版</a>
+<button id="skip">跳过动画</button><button id="replay">↻ 重播</button>
+<button id="hide" title="隐藏界面，轻触空白处或按 Esc 恢复">沉浸</button>
+</footer>
+<div id="hint" role="status"></div>
 </body>
 </html>
