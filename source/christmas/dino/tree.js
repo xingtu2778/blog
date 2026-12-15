@@ -1,7 +1,7 @@
 const canvas = document.querySelector('canvas')
 const ctx = canvas.getContext('2d')
 const sprite = new Image()
-sprite.src = 'dino.svg'
+sprite.src = 'naiwa.webp'
 const {cos,sin,PI,random,hypot} = Math
 const tau = PI*2
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -25,10 +25,10 @@ addEventListener('resize',resize)
 const colors=['#ffe5a6','#9deacc','#ffb3bc','#b3dfff','#fff9e1']
 const snow=Array.from({length:620},()=>[random(),random(),random(),tau*random()])
 const sparks=[]
-const dinos=[]
+const frogs=[]
 const rows=[2,4,5,6,7,8,10]
 rows.forEach((count,row)=>{
-  for(let j=0;j<count;j++)dinos.push({
+  for(let j=0;j<count;j++)frogs.push({
     row,a:tau*j/count+row*1.32,x:0,y:0,z:0,dx:0,dy:0,vx:0,vy:0,
     phase:random()*tau,tilt:0
   })
@@ -67,12 +67,12 @@ function heartShape(){
     if(i)length+=hypot(x-path[i-1].x,y-path[i-1].y)
     path.push({x,y,length})
   }
-  return dinos.map((_,i)=>path.find(p=>p.length>=length*(i/dinos.length)))
+  return frogs.map((_,i)=>path.find(p=>p.length>=length*(i/frogs.length)))
 }
 const heart=heartShape()
 function target(i){
-  const d=dinos[i]
-  const u=i/dinos.length
+  const d=frogs[i]
+  const u=i/frogs.length
   const a=u*tau
   const turn=angle+d.a
   const r=32+32*d.row
@@ -110,8 +110,8 @@ function decorate(){
   star(0,0,29,'#fffae0')
   ctx.restore()
   if(mode===1 || mode===2){
-    for(let i=0;i<dinos.length;i++){
-      const a=dinos[i],b=dinos[(i+1)%dinos.length]
+    for(let i=0;i<frogs.length;i++){
+      const a=frogs[i],b=frogs[(i+1)%frogs.length]
       const x=(a.x+b.x)/2,y=(a.y+b.y)/2
       star(x,y-21,4+sin(time*3+i),colors[i%5])
     }
@@ -156,7 +156,7 @@ function update(d,i,dt){
   d.x+=(x-d.x)*follow
   d.y+=(y-d.y)*follow
   d.z+=(z-d.z)*follow
-  d.size=(mode===0?48+d.row*2.6:49)*(1+d.z*.001)
+  d.size=(mode===0?56+d.row*2.6:55)*(1+d.z*.001)
   const bob=4*sin(time*2+d.phase)
   if(selected===d){
     d.dx=drag.x-d.x
@@ -195,8 +195,8 @@ function draw(now){
   ctx.translate(cx,cy)
   ctx.scale(scale,scale)
   decorate()
-  dinos.forEach((d,i)=>update(d,i,dt))
-  order=[...dinos].sort((a,b)=>a.z-b.z)
+  frogs.forEach((d,i)=>update(d,i,dt))
+  order=[...frogs].sort((a,b)=>a.z-b.z)
   if(selected)order.push(...order.splice(order.indexOf(selected),1))
   for(const d of order){
     const held=d===selected
@@ -206,7 +206,8 @@ function draw(now){
     ctx.rotate(d.tilt+.078*sin(time*2+d.phase))
     ctx.globalAlpha=held?1:Math.min(1,.95+d.z*.00135)
     glow(0,0,size*.9,'#ffcb54',held?.95:.42)
-    ctx.drawImage(sprite,-size/2,-size/2,size,size)
+    const width=size*sprite.naturalWidth/sprite.naturalHeight
+    ctx.drawImage(sprite,-width/2,-size/2,width,size)
     ctx.restore()
   }
   for(let i=sparks.length-1;i>=0;i--){
@@ -233,7 +234,8 @@ pauseLabel()
 pause.onclick=()=>{paused=!paused;pauseLabel()}
 function position(e){return [(e.clientX-cx)/scale,(e.clientY-cy)/scale]}
 function hit(x,y){
-  return order.findLast(d=>hypot(x-d.px,y-d.py)<Math.max(d.size*.48,16/scale))
+  return order.findLast(d=>Math.abs(x-d.px)<Math.max(d.size*.26,16/scale) &&
+    Math.abs(y-d.py)<Math.max(d.size*.5,16/scale))
 }
 canvas.onpointerdown=e=>{
   if(drag)return
@@ -263,6 +265,6 @@ function release(e){
 }
 canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=release
 sprite.decode().then(()=>{
-  dinos.forEach((d,i)=>{[d.x,d.y,d.z]=target(i)})
+  frogs.forEach((d,i)=>{[d.x,d.y,d.z]=target(i)})
   requestAnimationFrame(draw)
 })
