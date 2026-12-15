@@ -13,6 +13,8 @@ i{color:#fbaaca;font-style:normal} b{color:#bcdbdf;font-weight:400}
 footer{display:flex;gap:16px;align-items:center;color:#dbc1d0;font:13px sans-serif}
 button,a{color:inherit;background:none;border:none;text-decoration:none;font:inherit;cursor:pointer;padding:8px 0}
 footer>*{opacity:.7}button:hover,a:hover{opacity:1;color:white}
+#music{min-height:44px;opacity:1;color:#ffe2ef}
+#music[aria-pressed=true]{color:#ffd398;text-shadow:0 0 9px #ff9ecc}
 
 canvas:active{cursor:grabbing}
 footer{bottom:max(10px,env(safe-area-inset-bottom));right:2vw;padding:0 12px;white-space:nowrap;text-shadow:0 1px 5px #000}
@@ -24,8 +26,9 @@ footer{bottom:max(10px,env(safe-area-inset-bottom));right:2vw;padding:0 12px;whi
   aside{top:4%;left:5%;font-size:min(2.55vw,1.6vh)}
   #note{left:0;top:6%;width:100%;text-align:center;font-size:min(3.7vw,2vh);line-height:1.6}
   #note p{margin:0 0 .25em}
-  footer{left:0;right:0;justify-content:center;gap:4vw}
+  footer{left:0;right:0;justify-content:center;gap:min(3.2vw,16px)}
 }
+@media(max-width:360px){footer{gap:2.5vw;padding:0 4px;font-size:12px}}
 @media(max-aspect-ratio:6/5) and (min-aspect-ratio:1/2){
   #note{top:3%;font-size:1.9vh}
   #note br{display:none}
