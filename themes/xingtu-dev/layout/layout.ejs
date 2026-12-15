@@ -14,7 +14,7 @@
 <header><div class="wrap bar">
   <a class="logo" href="/"><span aria-hidden="true">&gt;_</span> <%= config.title %></a>
   <nav aria-label="主导航">
-    <% for (const [href,label,on] of [['/','首页',is_home()],['/archives/','归档',is_archive()],['/calculus/','高数练习',false],['/christmas/','圣诞树',false],['/about/','关于',is_current('/about/')]]) { %>
+    <% for (const [href,label,on] of [['/','首页',is_home()],['/archives/','归档',is_archive()],['/calculus/','高数练习',false],['/christmas/','圣诞树',false],['/squish/','捏奶豆',false],['/about/','关于',is_current('/about/')]]) { %>
       <a href="<%= href %>" <%- on ? 'aria-current="page"' : '' %>><%= label %></a>
     <% } %>
   </nav>

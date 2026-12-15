@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>捏捏奶豆 · Squish</title>
+<style>
+*{box-sizing:border-box;user-select:none;-webkit-tap-highlight-color:transparent}
+body{min-height:100dvh;margin:0;overflow:hidden;background:radial-gradient(ellipse at 50% 42%,#fff9ec,#ffebd5 67%,#ffdbbf);color:#603823;font:600 15px system-ui,sans-serif}
+main{position:fixed;inset:0;touch-action:none;-webkit-touch-callout:none}
+canvas{position:absolute;inset:0;cursor:grab}
+canvas:active{cursor:grabbing}
+#shade{position:absolute;left:50%;top:calc(46% + min(29.5vh,35vw));transform:translate(-50%,-50%);width:min(48vh,57vw);height:min(8vh,12vw);background:radial-gradient(ellipse,#ab532c55,transparent 69%);filter:blur(6px)}
+header,nav,button,b,aside{display:flex;align-items:center}
+header{position:fixed;inset: max(22px,env(safe-area-inset-top)) 4vw auto;justify-content:space-between;pointer-events:none}
+b{font:bold italic 30px Georgia;letter-spacing:-1.4px;gap:9px}
+svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.8}
+b svg{width:40px;height:40px;stroke-width:1.4}
+nav{gap:10px;pointer-events:auto}
+button,aside{border:1px solid #fff9;background:#fffaf1bd;border-radius:40px;box-shadow:0 5px 16px #9a451412}
+button{height:46px;min-width:46px;justify-content:center;gap:7px;font:inherit;color:inherit;cursor:pointer;transition:.2s}
+button:hover{background:white;transform:translateY(-2px)}
+button:active{transform:scale(.94)}
+#turn{padding:0 16px}
+footer{position:fixed;bottom:max(5vh,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);text-align:center;white-space:nowrap}
+p{font-size:14px;color:#916148;letter-spacing:1px;margin:0 0 18px}
+aside{padding:5px;gap:3px}
+aside button{border:none;box-shadow:none;background:none;width:88px;height:42px}
+aside [aria-pressed=true]{background:#663923;color:white}
+header,footer{transition:opacity .22s}
+footer{pointer-events:none}
+aside{pointer-events:auto}
+.playing header,.playing footer{opacity:0}
+.playing nav,.playing aside{pointer-events:none}
+@media(max-width:550px){b{font-size:23px;gap:4px}b svg{width:31px}nav{gap:5px}button{min-width:40px;height:40px;font-size:13px}#turn{padding:0 10px}}
+@media(max-height:580px){p{display:none}}
+@media(max-height:490px){header{top:8px}footer{bottom:6px}p{display:none}aside button{height:30px}}
+</style>
+<main><div id="shade"></div></main>
+<header>
+<b><svg viewBox="0 0 32 32"><path fill="#ffbf36" d="M2 19C2 11 8 5 16 5S30 11 30 19Q30 27 16 27T2 19Z"/><path d="M11 15v2m10-2v2m-7 1q2 3 4 0" /></svg>奶豆</b>
+<nav>
+<button id="turn" title="切换视角"><svg viewBox="0 0 24 24"><path d="M7 16C-3 13 2 6 12 6s15 7 5 10l-5 1m3-4-3 4 4 3"/></svg>转身</button><button id="sound" aria-label="音效" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z"/><path id="wave" d="M16 9q3 3 0 6m3-9q6 6 0 12"/></svg></button>
+<button id="reset" aria-label="恢复初始造型" title="恢复初始造型"><svg viewBox="0 0 24 24"><path d="M4 4v6h6M4 10a8.5 8.5 0 1 1 1 7"/></svg></button>
+</nav></header>
+<footer><p role="status">捏住奶豆，试着往外拉</p><aside aria-label="手感"><button>果冻</button><button>软糖</button><button aria-pressed="true">流体</button></aside></footer>
+<script src="three.min.js"></script>
+<script src="play.js"></script>
+</html>
